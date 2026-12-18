@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Supplier orders · Admin{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Supplier orders (A3)</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin.supplier_order_new') }}">+ New supplier order</a>
+</div>
+
+<table class="table">
+  <tr><th>ID</th><th>Supplier</th><th>Created</th><th>Expected</th>
+      <th class="num">Lines</th><th class="num">Units</th><th>Status</th><th></th></tr>
+  {% for o in orders %}
+  <tr>
+    <td>#{{ o.supplier_order_id }}</td>
+    <td>{{ o.supplier }}</td>
+    <td>{{ o.created_at|dmy }}</td>
+    <td>{{ o.expected_date|dmy }}</td>
+    <td class="num">{{ o.line_count }}</td>
+    <td class="num">{{ o.total_units }}</td>
+    <td><span class="status so-{{ o.status }}">{{ o.status }}</span></td>
+    <td><a class="btn btn-ghost btn-small" href="{{ url_for('admin.supplier_order_detail', soid=o.supplier_order_id) }}">Open</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

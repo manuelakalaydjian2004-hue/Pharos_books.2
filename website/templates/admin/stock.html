@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Stock · Admin{% endblock %}
+{% block content %}
+<h1>Stock tracking (A2)</h1>
+<p class="muted">A product below its reorder level appears in the red list —
+   reorder it from its supplier; confirming the supplier order updates the stock (A3).</p>
+
+<section class="panel">
+  <h2>Low on stock — reorder needed</h2>
+  {% if low %}
+  <table class="table">
+    <tr><th>Product</th><th>Category</th><th>Supplier</th>
+        <th class="num">In stock</th><th class="num">Reorder at</th><th class="num">Suggested qty</th><th></th></tr>
+    {% for l in low %}
+    <tr>
+      <td><b>{{ l.title }}</b><br><span class="muted small">{{ l.author }}</span></td>
+      <td>{{ l.category }}</td>
+      <td>{{ l.supplier }}</td>
+      <td class="num danger">{{ l.stock_qty }}</td>
+      <td class="num">{{ l.reorder_level }}</td>
+      <td class="num">{{ l.suggested_qty }}</td>
+      <td><a class="btn btn-primary btn-small"
+             href="{{ url_for('admin.supplier_order_new', product_id=l.product_id, qty=l.suggested_qty) }}">Reorder</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Nothing is low on stock right now.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="page-head">
+    <h2>All products</h2>
+    <form class="toolbar" method="get">
+      <input type="search" name="q" placeholder="Search title or author" value="{{ q }}">
+      <button class="btn btn-ghost btn-small" type="submit">Search</button>
+    </form>
+  </div>
+  <table class="table">
+    <tr><th>ID</th><th>Title</th><th>Supplier</th><th class="num">Price</th>
+        <th class="num">In stock</th><th class="num">Reorder at</th><th>State</th></tr>
+    {% for p in products %}
+    <tr>
+      <td>{{ p.product_id }}</td>
+      <td><b>{{ p.title }}</b><br><span class="muted small">{{ p.author }}</span></td>
+      <td>{{ p.supplier }}</td>
+      <td class="num">EGP {{ p.price|egp }}</td>
+      <td class="num {{ 'danger' if p.is_low }}">{{ p.stock_qty }}</td>
+      <td class="num">{{ p.reorder_level }}</td>
+      <td>
+        {% if p.stock_qty == 0 %}<span class="stock out">Out of stock</span>
+        {% elif p.is_low %}<span class="stock low">Low</span>
+        {% else %}<span class="stock in">OK</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

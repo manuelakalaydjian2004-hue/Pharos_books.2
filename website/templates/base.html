@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Pharos Books{% endblock %} · Pharos Books</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="{{ url_for('home') }}">
+      <span class="brand-mark">PB</span>
+      <span class="brand-text">Pharos<br><em>Books</em></span>
+    </a>
+
+    <form class="nav-search" action="{{ url_for('products') }}" method="get">
+      <input type="search" name="q" placeholder="Search books by title, author or ISBN"
+             value="{{ request.args.get('q', '') }}">
+      <button type="submit">Search</button>
+    </form>
+
+    <nav class="nav-links">
+      <a href="{{ url_for('products') }}">Books</a>
+      {% if current_user and current_user.role == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}">Admin</a>
+      {% endif %}
+      {% if current_user %}
+        <a href="{{ url_for('cart') }}">Cart
+          <span class="badge">{{ cart_count }}</span></a>
+        <a href="{{ url_for('orders') }}">My orders</a>
+        <a href="{{ url_for('profile') }}">{{ current_user.full_name.split()[0] }}</a>
+        <form action="{{ url_for('logout') }}" method="post" class="inline-form">
+          <button class="btn btn-ghost btn-small" type="submit">Log out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('login') }}">Log in</a>
+        <a class="btn btn-primary btn-small" href="{{ url_for('register') }}">Sign up</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+{% if request.endpoint and request.endpoint.startswith('admin.') %}
+<nav class="admin-nav">
+  <div class="container admin-nav-inner">
+    <span class="admin-tag">Admin area</span>
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('admin.products') }}">Products</a>
+    <a href="{{ url_for('admin.stock') }}">Stock</a>
+    <a href="{{ url_for('admin.supplier_orders') }}">Supplier orders</a>
+    <a href="{{ url_for('admin.promos') }}">Promo codes</a>
+    <a href="{{ url_for('admin.reports') }}">Reports</a>
+  </div>
+</nav>
+{% endif %}
+
+<main class="container page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span>Pharos Books — E-Commerce Order Processing System</span>
+    <span>Introduction to Database Systems · Fall 2026 · Alexandria National University</span>
+  </div>
+</footer>
+</body>
+</html>

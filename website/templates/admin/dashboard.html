@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<div class="kpi-grid">
+  <div class="kpi"><span class="kpi-num">{{ stats.n_products }}</span><span class="kpi-label">Active products</span></div>
+  <div class="kpi {{ 'kpi-warn' if stats.n_low_stock }}"><span class="kpi-num">{{ stats.n_low_stock }}</span><span class="kpi-label">Products low on stock</span></div>
+  <div class="kpi"><span class="kpi-num">{{ stats.n_pending_sorders }}</span><span class="kpi-label">Pending supplier orders</span></div>
+  <div class="kpi"><span class="kpi-num">{{ stats.n_orders_today }}</span><span class="kpi-label">Orders today</span></div>
+  <div class="kpi"><span class="kpi-num">EGP {{ stats.revenue_all|egp }}</span><span class="kpi-label">Total revenue</span></div>
+  <div class="kpi"><span class="kpi-num">{{ stats.n_customers }}</span><span class="kpi-label">Registered customers</span></div>
+</div>
+
+<section class="panel">
+  <h2>Latest orders</h2>
+  <table class="table">
+    <tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr>
+    {% for o in latest_orders %}
+    <tr>
+      <td>#{{ o.order_id }}</td>
+      <td>{{ o.full_name }}</td>
+      <td>{{ o.ordered_at|dmy_hm }}</td>
+      <td>EGP {{ o.total|egp }}</td>
+      <td><span class="status st-{{ o.status }}">{{ o.status }}</span></td>
+      <td><a class="btn btn-ghost btn-small" href="{{ url_for('order_detail', order_id=o.order_id) }}">View</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

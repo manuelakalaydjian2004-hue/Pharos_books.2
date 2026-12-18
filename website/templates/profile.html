@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<h1>My profile</h1>
+
+<div class="profile-grid">
+  <section class="panel">
+    <h2>Personal information</h2>
+    <form method="post">
+      <input type="hidden" name="action" value="update_info">
+      <label>Full name
+        <input type="text" name="full_name" required value="{{ user.full_name }}">
+      </label>
+      <label>Email <span class="muted">(cannot be changed)</span>
+        <input type="email" value="{{ user.email }}" disabled>
+      </label>
+      <label>Phone
+        <input type="text" name="phone" value="{{ user.phone or '' }}">
+      </label>
+      <button class="btn btn-primary" type="submit">Save changes</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Change password</h2>
+    <form method="post">
+      <input type="hidden" name="action" value="change_password">
+      <label>Current password
+        <input type="password" name="current_password" required>
+      </label>
+      <label>New password
+        <input type="password" name="new_password" required>
+      </label>
+      <label>Repeat new password
+        <input type="password" name="new_password2" required>
+      </label>
+      <button class="btn btn-ghost" type="submit">Change password</button>
+    </form>
+  </section>
+
+  <section class="panel wide">
+    <h2>Shipping addresses</h2>
+    {% if addresses %}
+    <table class="table">
+      <tr><th>Label</th><th>Street</th><th>City</th><th>Governorate</th><th>Default</th><th></th></tr>
+      {% for a in addresses %}
+      <tr>
+        <td>{{ a.label }}</td>
+        <td>{{ a.street }}</td>
+        <td>{{ a.city }}</td>
+        <td>{{ a.governorate }}</td>
+        <td>{{ 'Yes' if a.is_default else '' }}</td>
+        <td>
+          <form class="inline-form" method="post"
+                onsubmit="return confirm('Delete this address?');">
+            <input type="hidden" name="action" value="delete_address">
+            <input type="hidden" name="address_id" value="{{ a.address_id }}">
+            <button class="btn btn-danger btn-small" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+      <p class="muted">No addresses yet — add one below to be able to check out.</p>
+    {% endif %}
+
+    <h3>Add a new address</h3>
+    <form method="post" class="address-form">
+      <input type="hidden" name="action" value="add_address">
+      <label>Label
+        <input type="text" name="label" placeholder="Home / Work / ..." value="Home">
+      </label>
+      <label>Street
+        <input type="text" name="street" required>
+      </label>
+      <label>City
+        <input type="text" name="city" required>
+      </label>
+      <label>Governorate
+        <input type="text" name="governorate" required>
+      </label>
+      <button class="btn btn-primary" type="submit">Add address</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

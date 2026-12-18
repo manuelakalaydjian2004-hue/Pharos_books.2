@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}New supplier order · Admin{% endblock %}
+{% block content %}
+<h1>New supplier order (A2 → A3)</h1>
+<p class="muted">Pick the supplier and add one line per title you want to restock.
+   When the shipment arrives, open the order and press <b>Confirm arrival</b>.</p>
+
+<form method="post" class="panel">
+  <div class="form-grid">
+    <label>Supplier
+      <select name="supplier_id" id="supplier-select" required>
+        <option value="">— choose —</option>
+        {% for s in suppliers %}
+        <option value="{{ s.supplier_id }}" {{ 'selected' if prefill and prefill.supplier_id == s.supplier_id }}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Expected date
+      <input type="date" name="expected_date">
+    </label>
+    <label class="span2">Notes
+      <input type="text" name="notes" placeholder="Optional note">
+    </label>
+  </div>
+
+  <h2>Order lines</h2>
+  <table class="table lines-table" id="lines-table">
+    <tr><th>Product</th><th class="num">Qty</th><th class="num">Unit cost (EGP)</th><th></th></tr>
+    <tbody id="line-rows">
+    </tbody>
+  </table>
+  <button class="btn btn-ghost btn-small" type="button" id="add-line">+ Add line</button>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Create supplier order</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.supplier_orders') }}">Cancel</a>
+  </div>
+</form>
+
+<script>
+const products = {{ products | tojson }};
+function productOptions(selected) {
+  let html = '<option value="">— choose product —</option>';
+  for (const p of products) {
+    const sel = selected == p.product_id ? ' selected' : '';
+    html += `<option value="${p.product_id}"${sel}>${p.title} (${p.supplier})</option>`;
+  }
+  return html;
+}
+function addRow(pid = '', qty = '', cost = '') {
+  const tbody = document.getElementById('line-rows');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><select name="product_id" required>${productOptions(pid)}</select></td>
+    <td><input type="number" name="qty" min="1" value="${qty}" required></td>
+    <td><input type="number" name="unit_cost" step="0.01" min="0" value="${cost}"></td>
+    <td><button type="button" class="btn btn-danger btn-small">✕</button></td>`;
+  tr.querySelector('button').addEventListener('click', () => tr.remove());
+  tbody.appendChild(tr);
+}
+document.getElementById('add-line').addEventListener('click', () => addRow());
+{% if prefill %}
+addRow({{ prefill.product_id }}, '{{ prefill_qty or 1 }}');
+{% else %}
+addRow();
+{% endif %}
+</script>
+{% endblock %}

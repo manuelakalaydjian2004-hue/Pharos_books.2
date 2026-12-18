@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Books{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Browse books</h1>
+  {% if q %}<p class="muted">Search results for “{{ q }}” — {{ products|length }} title(s).</p>{% endif %}
+</div>
+
+<div class="browse-layout">
+  <aside class="filter-panel">
+    <h3>Categories</h3>
+    <ul class="filter-list">
+      <li><a href="{{ url_for('products', q=q) }}" class="{{ 'active' if not cat }}">All books</a></li>
+      {% for c in categories %}
+      <li><a href="{{ url_for('products', q=q, category=c.category_id) }}"
+             class="{{ 'active' if cat == c.category_id|string }}">
+             {{ c.name }} <span class="count">{{ n_by_cat.get(c.category_id, 0) }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  <div class="results">
+    {% if products %}
+    <div class="book-list">
+      {% for p in products %}
+      <div class="book-row">
+        <a class="cover small cat-{{ p.category_id }}" href="{{ url_for('product_detail', pid=p.product_id) }}">
+          {% if p.image_path %}
+          <img class="cover-img" src="{{ url_for('static', filename=p.image_path) }}"
+               alt="{{ p.title }}" loading="lazy"
+               onerror="this.outerHTML='{{ p.title.split()[0] }}'">
+          {% else %}{{ p.title.split()[0] }}{% endif %}
+        </a>
+        <div class="book-row-info">
+          <a class="book-title" href="{{ url_for('product_detail', pid=p.product_id) }}">{{ p.title }}</a>
+          <div class="book-author">by {{ p.author }} · {{ p.category }}</div>
+        </div>
+        <div class="book-row-side">
+          <span class="price">EGP {{ p.price|egp }}</span>
+          {% if p.stock_qty == 0 %}
+            <span class="stock out">Out of stock</span>
+          {% elif p.stock_qty < 6 %}
+            <span class="stock low">Only {{ p.stock_qty }} left</span>
+          {% else %}
+            <span class="stock in">In stock ({{ p.stock_qty }})</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No books matched your search</h3>
+        <p>Try a different title, author or ISBN.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

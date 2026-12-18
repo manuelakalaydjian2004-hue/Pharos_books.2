@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<h1>Checkout</h1>
+
+<div class="checkout-grid">
+  <section class="panel">
+    <h2>1 · Shipping address</h2>
+    <form method="post" id="checkout-form">
+      {% for a in addresses %}
+      <label class="radio-row">
+        <input type="radio" name="address_id" value="{{ a.address_id }}"
+               {{ 'checked' if loop.first }}>
+        <span><b>{{ a.label }}</b> — {{ a.street }}, {{ a.city }}, {{ a.governorate }}</span>
+      </label>
+      {% endfor %}
+
+      <h2>2 · Payment method</h2>
+      <label class="radio-row">
+        <input type="radio" name="method" value="card" checked>
+        <span><b>Card</b> — pay now, order is marked as paid</span>
+      </label>
+      <label class="radio-row">
+        <input type="radio" name="method" value="cash_on_delivery">
+        <span><b>Cash on delivery</b> — pay the courier, order stays pending</span>
+      </label>
+
+      <h2>3 · Promo code (optional)</h2>
+      <label>Promo code
+        <input type="text" name="promo_code" placeholder="e.g. SAVE10"
+               value="{{ promo_code }}">
+      </label>
+      <p class="muted small">Try <code>SAVE10</code> (10% off, minimum EGP 300)
+         or <code>WELCOME15</code> (15% off, minimum EGP 500).</p>
+
+      <button class="btn btn-primary btn-block" type="submit">Place order</button>
+    </form>
+  </section>
+
+  <section class="panel summary">
+    <h2>Order summary</h2>
+    <table class="table">
+      {% for i in items %}
+      <tr>
+        <td>{{ i.title }} <span class="muted">× {{ i.qty }}</span></td>
+        <td class="num">EGP {{ (i.qty * i.price)|egp }}</td>
+      </tr>
+      {% endfor %}
+      <tr><td><b>Subtotal</b></td>
+          <td class="num"><b>EGP {{ subtotal|egp }}</b></td></tr>
+      {% if discount is not none and discount > 0 %}
+      <tr><td>Discount</td><td class="num">− EGP {{ discount|egp }}</td></tr>
+      {% endif %}
+      <tr><td><b>Total</b></td>
+          <td class="num"><b>EGP {{ total|egp }}</b></td></tr>
+    </table>
+    <p class="muted small">Checkout runs as a single database transaction:
+       order, order lines, stock update and payment all succeed together or
+       nothing is saved.</p>
+  </section>
+</div>
+{% endblock %}

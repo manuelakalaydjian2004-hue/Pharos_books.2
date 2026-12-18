@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Supplier order #{{ o.supplier_order_id }} · Admin{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Supplier order #{{ o.supplier_order_id }}</h1>
+  <span class="status so-{{ o.status }}">{{ o.status }}</span>
+</div>
+
+<section class="panel">
+  <h2>Details</h2>
+  <table class="table kv">
+    <tr><td>Supplier</td><td>{{ o.supplier }}{% if o.contact_person %} — {{ o.contact_person }} ({{ o.phone }}){% endif %}</td></tr>
+    <tr><td>Created</td><td>{{ o.created_at|dmy_hm }}</td></tr>
+    <tr><td>Expected</td><td>{{ o.expected_date|dmy }}</td></tr>
+    {% if o.received_at %}<tr><td>Received</td><td>{{ o.received_at|dmy_hm }}</td></tr>{% endif %}
+    {% if o.notes %}<tr><td>Notes</td><td>{{ o.notes }}</td></tr>{% endif %}
+  </table>
+
+  <h2>Lines</h2>
+  <table class="table">
+    <tr><th>Product</th><th class="num">Qty ordered</th><th class="num">Unit cost</th>
+        <th class="num">Line cost</th><th class="num">Qty received</th></tr>
+    {% for i in items %}
+    <tr>
+      <td><b>{{ i.title }}</b><br><span class="muted small">{{ i.author }}</span></td>
+      <td class="num">{{ i.qty_ordered }}</td>
+      <td class="num">EGP {{ i.unit_cost|egp }}</td>
+      <td class="num">EGP {{ (i.qty_ordered * i.unit_cost)|egp }}</td>
+      <td class="num">{{ i.qty_received }}</td>
+    </tr>
+    {% endfor %}
+    <tr><td colspan="3"><b>Estimated total</b></td>
+        <td class="num"><b>EGP {{ total_cost|egp }}</b></td><td></td></tr>
+  </table>
+
+  {% if o.status == 'pending' %}
+  <div class="cart-actions">
+    <form class="inline-form" method="post"
+          action="{{ url_for('admin.supplier_order_receive', soid=o.supplier_order_id) }}"
+          onsubmit="return confirm('Confirm that this shipment has arrived and update the stock?');">
+      <button class="btn btn-primary" type="submit">Confirm arrival — update stock</button>
+    </form>
+    <form class="inline-form" method="post"
+          action="{{ url_for('admin.supplier_order_cancel', soid=o.supplier_order_id) }}"
+          onsubmit="return confirm('Cancel this supplier order?');">
+      <button class="btn btn-danger" type="submit">Cancel order</button>
+    </form>
+  </div>
+  {% elif o.status == 'received' %}
+    <p class="muted">This order was received and the product stock has already been increased.</p>
+  {% else %}
+    <p class="muted">This order was cancelled.</p>
+  {% endif %}
+</section>
+{% endblock %}

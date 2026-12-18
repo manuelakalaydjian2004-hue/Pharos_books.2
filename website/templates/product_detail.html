@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block content %}
+<div class="detail-layout">
+  {% if p.image_path %}
+  <img class="cover big cover-img" src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.title }}">
+  {% else %}
+  <div class="cover big cat-{{ p.category_id }}">{{ p.title.split()[0] }}</div>
+  {% endif %}
+
+  <div class="detail-info">
+    <p class="crumb">{{ p.category }} · ISBN {{ p.isbn or '—' }}</p>
+    <h1>{{ p.title }}</h1>
+    <p class="book-author">by {{ p.author }}</p>
+
+    <div class="detail-price">
+      <span class="price large">EGP {{ p.price|egp }}</span>
+      {% if p.stock_qty == 0 %}
+        <span class="stock out">Out of stock</span>
+      {% elif p.stock_qty < 6 %}
+        <span class="stock low">Only {{ p.stock_qty }} left — reorder soon</span>
+      {% else %}
+        <span class="stock in">In stock ({{ p.stock_qty }} available)</span>
+      {% endif %}
+    </div>
+
+    <p class="detail-desc">{{ p.description }}</p>
+
+    {% if current_user and current_user.role == 'admin' %}
+      <p class="muted">Supplier: <b>{{ p.supplier }}</b> · reorder level {{ p.reorder_level }}</p>
+      <a class="btn btn-ghost" href="{{ url_for('admin.product_edit', pid=p.product_id) }}">Edit this product</a>
+    {% elif p.stock_qty > 0 %}
+      <form class="inline-form add-form" action="{{ url_for('cart_add', pid=p.product_id) }}" method="post">
+        <label>Qty
+          <input type="number" name="qty" value="1" min="1" max="{{ p.stock_qty }}">
+        </label>
+        <button class="btn btn-primary" type="submit">Add to cart</button>
+      </form>
+      {% if not current_user %}
+      <p class="muted small">You will be asked to log in — the cart belongs to your account.</p>
+      {% endif %}
+    {% else %}
+      <p class="muted">This title is currently out of stock. It is on the reorder
+      list and will be available again soon.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

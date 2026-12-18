@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Reports · Admin{% endblock %}
+{% block content %}
+<h1>Reports (A5)</h1>
+
+<div class="kpi-grid">
+  <div class="kpi"><span class="kpi-num">{{ overall.n_orders }}</span><span class="kpi-label">Orders (not cancelled)</span></div>
+  <div class="kpi"><span class="kpi-num">EGP {{ overall.revenue|egp }}</span><span class="kpi-label">Total revenue</span></div>
+  <div class="kpi"><span class="kpi-num">EGP {{ overall.avg_order|egp }}</span><span class="kpi-label">Average order value</span></div>
+  <div class="kpi"><span class="kpi-num">EGP {{ overall.discounts_given|egp }}</span><span class="kpi-label">Promo discounts given</span></div>
+</div>
+
+<div class="reports-grid">
+  <section class="panel">
+    <h2>Sales per month</h2>
+    <table class="table">
+      <tr><th>Month</th><th class="num">Orders</th><th class="num">Revenue</th></tr>
+      {% for m in monthly %}
+      <tr><td>{{ m.month }}</td><td class="num">{{ m.orders_count }}</td>
+          <td class="num">EGP {{ m.revenue|egp }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Top customers</h2>
+    <table class="table">
+      <tr><th>Customer</th><th class="num">Orders</th><th class="num">Total spent</th></tr>
+      {% for c in top_customers %}
+      <tr><td><b>{{ c.full_name }}</b><br><span class="muted small">{{ c.email }}</span></td>
+          <td class="num">{{ c.order_count }}</td>
+          <td class="num">EGP {{ c.total_spent|egp }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Best sellers</h2>
+    <table class="table">
+      <tr><th>Book</th><th class="num">Units sold</th><th class="num">Revenue</th></tr>
+      {% for b in best_sellers %}
+      <tr><td><b>{{ b.title }}</b><br><span class="muted small">{{ b.author }}</span></td>
+          <td class="num">{{ b.total_qty_sold }}</td>
+          <td class="num">EGP {{ b.total_revenue|egp }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Pending supplier orders</h2>
+    {% if pending_sorders %}
+    <table class="table">
+      <tr><th>Order</th><th>Supplier</th><th>Expected</th><th class="num">Units</th><th class="num">Cost</th></tr>
+      {% for s in pending_sorders %}
+      <tr><td><a href="{{ url_for('admin.supplier_order_detail', soid=s.supplier_order_id) }}">#{{ s.supplier_order_id }}</a></td>
+          <td>{{ s.supplier }}</td>
+          <td>{{ s.expected_date|dmy }}</td>
+          <td class="num">{{ s.total_units }}</td>
+          <td class="num">EGP {{ s.estimated_cost|egp }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="muted">No pending supplier orders.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel wide">
+    <h2>Promo code usage</h2>
+    <table class="table">
+      <tr><th>Code</th><th class="num">Discount</th><th class="num">Limit</th>
+          <th class="num">Times used</th><th class="num">Orders</th>
+          <th class="num">Total discount given</th></tr>
+      {% for p in promo_usage %}
+      <tr><td><b>{{ p.code }}</b></td>
+          <td class="num">{{ p.discount_percent }}%</td>
+          <td class="num">{{ p.usage_limit if p.usage_limit else '∞' }}</td>
+          <td class="num">{{ p.times_used }}</td>
+          <td class="num">{{ p.orders_using }}</td>
+          <td class="num">EGP {{ p.total_discount_given|egp }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}

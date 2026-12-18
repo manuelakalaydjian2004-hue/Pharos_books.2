@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Order #{{ o.order_id }}{% endblock %}
+{% block content %}
+{% if placed %}
+<div class="flash flash-success big-flash">
+  <b>Thank you — your order was placed!</b><br>
+  Order <b>#{{ o.order_id }}</b> has been saved and the stock has been updated.
+</div>
+{% endif %}
+
+<div class="page-head">
+  <h1>Order #{{ o.order_id }}</h1>
+  <span class="status st-{{ o.status }}">{{ o.status }}</span>
+</div>
+
+<div class="order-grid">
+  <section class="panel">
+    <h2>Items</h2>
+    <table class="table">
+      <tr><th>Book</th><th>Qty</th><th>Unit price</th><th class="num">Line total</th></tr>
+      {% for i in items %}
+      <tr>
+        <td><b>{{ i.title }}</b><br><span class="muted small">{{ i.author }}</span></td>
+        <td>{{ i.qty }}</td>
+        <td>EGP {{ i.unit_price|egp }}</td>
+        <td class="num">EGP {{ (i.qty * i.unit_price)|egp }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Summary</h2>
+    <table class="table kv">
+      <tr><td>Ordered</td><td>{{ o.ordered_at|dmy_hm }}</td></tr>
+      <tr><td>Customer</td><td>{{ o.customer_name }} ({{ o.customer_email }})</td></tr>
+      <tr><td>Ship to</td><td>{{ o.addr_label }} — {{ o.street }}, {{ o.city }}, {{ o.governorate }}</td></tr>
+      <tr><td>Subtotal</td><td>EGP {{ o.subtotal|egp }}</td></tr>
+      <tr><td>Discount {{ ('(' ~ o.promo_code ~ ')') if o.promo_code else '' }}</td>
+          <td>− EGP {{ o.discount_amount|egp }}</td></tr>
+      <tr><td><b>Total</b></td><td><b>EGP {{ o.total|egp }}</b></td></tr>
+      {% if payment %}
+      <tr><td>Payment</td><td>{{ payment.method.replace('_', ' ') }} · {{ payment.status }}</td></tr>
+      {% endif %}
+    </table>
+    <div class="cart-actions">
+      <a class="btn btn-ghost" href="{{ url_for('orders') }}">All my orders</a>
+      <a class="btn btn-primary" href="{{ url_for('products') }}">Keep shopping</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

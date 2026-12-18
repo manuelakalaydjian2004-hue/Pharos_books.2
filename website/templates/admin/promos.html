@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Promo codes · Admin{% endblock %}
+{% block content %}
+<h1>Promo codes (A4)</h1>
+
+<section class="panel">
+  <h2>Existing codes</h2>
+  <table class="table">
+    <tr><th>Code</th><th class="num">Discount</th><th class="num">Min order</th>
+        <th class="num">Max discount</th><th>Valid</th><th class="num">Used</th>
+        <th class="num">Given</th><th>State</th><th></th></tr>
+    {% for p in promos %}
+    <tr>
+      <td><b>{{ p.code }}</b></td>
+      <td class="num">{{ p.discount_percent }}%</td>
+      <td class="num">EGP {{ p.min_order_total|egp }}</td>
+      <td class="num">{{ 'EGP ' ~ (p.max_discount|egp) if p.max_discount else '—' }}</td>
+      <td class="small">{{ p.valid_from|dmy }} → {{ p.valid_to|dmy }}</td>
+      <td class="num">{{ p.times_used }}{% if p.usage_limit %} / {{ p.usage_limit }}{% endif %}</td>
+      <td class="num">EGP {{ p.given|egp }}</td>
+      <td>
+        {% if not p.is_active %}<span class="status st-cancelled">disabled</span>
+        {% elif p.valid_to < today %}<span class="status st-cancelled">expired</span>
+        {% else %}<span class="status st-delivered">active</span>{% endif %}
+      </td>
+      <td>
+        <form class="inline-form" method="post" action="{{ url_for('admin.promo_toggle', promo_id=p.promo_id) }}">
+          <button class="btn btn-ghost btn-small" type="submit">
+            {{ 'Disable' if p.is_active else 'Enable' }}</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Create a new code</h2>
+  <form method="post" action="{{ url_for('admin.promo_new') }}" class="form-grid">
+    <label>Code
+      <input type="text" name="code" placeholder="e.g. EID25" required>
+    </label>
+    <label>Discount %
+      <input type="number" name="discount_percent" step="0.01" min="0.01" max="100" required>
+    </label>
+    <label>Minimum order (EGP)
+      <input type="number" name="min_order_total" step="0.01" min="0" value="0">
+    </label>
+    <label>Max discount (EGP, optional)
+      <input type="number" name="max_discount" step="0.01" min="0">
+    </label>
+    <label>Valid from
+      <input type="date" name="valid_from" required>
+    </label>
+    <label>Valid to
+      <input type="date" name="valid_to" required>
+    </label>
+    <label>Usage limit (optional)
+      <input type="number" name="usage_limit" min="1">
+    </label>
+    <div class="span2 form-actions">
+      <button class="btn btn-primary" type="submit">Create promo code</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
