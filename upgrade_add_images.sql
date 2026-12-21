@@ -1,23 +1,11 @@
--- upgrade_add_images.sql
--- One-time upgrade for databases created with an older database_DDL.sql:
--- adds the image_path column to products (book cover photos feature).
---
--- Run it as root on the existing database, then (optionally) load cover
--- paths for the 24 demo books with the UPDATE statements at the bottom.
---
---   mysql -u root -p pharos_books < upgrade_add_images.sql
---
--- A fresh import of database_DDL.sql + database_DML.sql already contains
--- the column, so this script is NOT needed on a fresh install.
+
 
 USE pharos_books;
 
 ALTER TABLE products
     ADD COLUMN image_path VARCHAR(255) NULL AFTER is_active;
 
--- Cover images shipped with the project (website/static/covers/p<id>.jpg).
--- Comment this block out if you uploaded your own photos and only want
--- the column itself.
+
 UPDATE products SET image_path = 'covers/p1.jpg'  WHERE product_id = 1;
 UPDATE products SET image_path = 'covers/p2.jpg'  WHERE product_id = 2;
 UPDATE products SET image_path = 'covers/p3.jpg'  WHERE product_id = 3;
