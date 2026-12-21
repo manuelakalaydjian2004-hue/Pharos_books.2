@@ -24,7 +24,6 @@ def one(conn, sql, args=()):
         c.execute(sql, args)
         return c.fetchone()
 
-# ---------------------------------------------------------------- public pages
 s = requests.Session()
 r = s.get(f"{BASE}/")
 check("home page loads", r.status_code == 200 and "Pharos Books" in r.text)
@@ -41,7 +40,6 @@ check("C2 product detail shows out-of-stock", r.status_code == 200 and "Out of s
 r = s.get(f"{BASE}/product/1")
 check("product detail (in stock)", r.status_code == 200 and "Add to cart" in r.text)
 
-# ---------------------------------------------------------------- C1 account
 r = s.post(f"{BASE}/register", data={"full_name": "Test Person", "email": "testperson@example.com",
                                      "phone": "01000000000", "password": "secret1", "password2": "secret1"},
            allow_redirects=True)
@@ -67,7 +65,6 @@ a = one(conn, "SELECT * FROM addresses WHERE user_id=%s", (uid,))
 check("C1 add address", a is not None)
 addr_id = a["address_id"]
 
-# logout, wrong login, right login
 s.post(f"{BASE}/logout")
 r = s.post(f"{BASE}/login", data={"email": "testperson@example.com", "password": "WRONG"})
 check("C1 wrong password rejected", "Wrong email or password" in r.text)
@@ -75,7 +72,6 @@ r = s.post(f"{BASE}/login", data={"email": "testperson@example.com", "password":
            allow_redirects=True)
 check("C1 login works", r.status_code == 200)
 
-# ---------------------------------------------------------------- C3 cart
 s.post(f"{BASE}/cart/add/3", data={"qty": 2})
 s.post(f"{BASE}/cart/add/12", data={"qty": 1})
 r = s.get(f"{BASE}/cart")
@@ -86,12 +82,10 @@ s.post(f"{BASE}/cart/add/3", data={"qty": 1})
 row = one(conn, "SELECT qty FROM cart_items WHERE user_id=%s AND product_id=3", (uid,))
 check("C3 add again merges lines", row and row["qty"] == 3)
 
-# ---------------------------------------------------------------- C4 checkout
 stock3 = one(conn, "SELECT stock_qty FROM products WHERE product_id=3")["stock_qty"]
 stock12 = one(conn, "SELECT stock_qty FROM products WHERE product_id=12")["stock_qty"]
 times_save10 = one(conn, "SELECT times_used FROM promo_codes WHERE code='SAVE10'")["times_used"]
 
-# subtotal: 3*450 + 1*240 = 1590 ; SAVE10 = 159 -> capped? max 100 -> 100
 r = s.post(f"{BASE}/checkout", data={"address_id": addr_id, "method": "card", "promo_code": "SAVE10"},
            allow_redirects=True)
 check("C4 checkout with promo succeeds", "thank you" in r.text.lower() or "Thank you" in r.text)
@@ -113,7 +107,6 @@ check("C4 promo times_used incremented by trigger", t10 == times_save10 + 1)
 cart_left = one(conn, "SELECT COUNT(*) n FROM cart_items WHERE user_id=%s", (uid,))
 check("C4 cart emptied after checkout", cart_left["n"] == 0)
 
-# promo rejections
 for code, marker in [("EXPIRED5", "outside its validity dates"),
                      ("INACTIVE20", "is not active"),
                      ("NOPE99", "does not exist")]:
@@ -125,7 +118,6 @@ for code, marker in [("EXPIRED5", "outside its validity dates"),
         c.execute("DELETE FROM cart_items WHERE user_id=%s", (uid,))
     conn.commit()
 
-# COD payment -> order pending
 s.post(f"{BASE}/cart/add/12", data={"qty": 1})
 r = s.post(f"{BASE}/checkout", data={"address_id": addr_id, "method": "cash_on_delivery"},
            allow_redirects=True)
@@ -133,27 +125,22 @@ o2 = one(conn, "SELECT * FROM orders WHERE user_id=%s ORDER BY order_id DESC", (
 p2 = one(conn, "SELECT * FROM payments WHERE order_id=%s", (o2["order_id"],))
 check("C4 COD order stays pending", o2["status"] == "pending" and p2["status"] == "pending")
 
-# out-of-stock add to cart rejected
 r = s.post(f"{BASE}/cart/add/5", data={"qty": 1}, allow_redirects=True)
 check("C4/C3 out-of-stock add rejected", "out of stock" in r.text.lower())
 
-# ---------------------------------------------------------------- C5 orders
 r = s.get(f"{BASE}/orders")
 check("C5 past orders list", "My past orders" in r.text and f"#{o['order_id']}" in r.text)
 r = s.get(f"{BASE}/order/{o['order_id']}")
 check("C5 order detail", "Summary" in r.text and "SAVE10" in r.text)
 
-# security: another customer cannot see this order
 s2 = requests.Session()
 s2.post(f"{BASE}/login", data={"email": "kareem@example.com", "password": "123456"})
 r = s2.get(f"{BASE}/order/{o['order_id']}", allow_redirects=True)
 check("C5 order privacy enforced", "Order not found" in r.text)
 
-# admin login required for admin area
 r = s2.get(f"{BASE}/admin/", allow_redirects=True)
 check("customer blocked from admin area", "admins only" in r.text.lower())
 
-# ---------------------------------------------------------------- admin A1-A5
 adm = requests.Session()
 r = adm.post(f"{BASE}/login", data={"email": "admin@pharosbooks.com", "password": "123456"},
              allow_redirects=True)
@@ -179,7 +166,6 @@ check("A1 edit product", float(np2["price"]) == 379.99)
 r = adm.get(f"{BASE}/admin/stock")
 check("A2 stock page lists low stock", "Lighthouses of the World" in r.text)
 
-# A3: confirm pending supplier order #3 (products 2, 7, 14)
 before = {pid: one(conn, "SELECT stock_qty FROM products WHERE product_id=%s", (pid,))["stock_qty"]
           for pid in (2, 7, 14)}
 r = adm.post(f"{BASE}/admin/supplier-orders/3/receive", allow_redirects=True)
@@ -194,7 +180,6 @@ r = adm.post(f"{BASE}/admin/supplier-orders/3/receive", allow_redirects=True)
 after2 = one(conn, "SELECT stock_qty FROM products WHERE product_id=2")["stock_qty"]
 check("A3 double receive rejected by procedure", after2 == after[2] and "already received" in r.text)
 
-# A3: create a new supplier order
 r = adm.post(f"{BASE}/admin/supplier-orders/new", data={
     "supplier_id": 1, "expected_date": "2027-01-15", "notes": "test order",
     "product_id": [np["product_id"], "3"], "qty": ["10", "5"],
@@ -209,7 +194,6 @@ soc = one(conn, "SELECT status FROM supplier_orders WHERE supplier_order_id=%s",
           (so_new["supplier_order_id"],))
 check("A3 cancel pending supplier order", soc["status"] == "cancelled")
 
-# A4 promo create + toggle
 r = adm.post(f"{BASE}/admin/promos/new", data={
     "code": "EID25", "discount_percent": "25", "min_order_total": "200",
     "max_discount": "150", "valid_from": "2026-12-01", "valid_to": "2027-01-31",
@@ -226,7 +210,6 @@ check("A5 reports page renders all five reports",
       "Sales per month" in r.text and "Top customers" in r.text and "Best sellers" in r.text
       and "Pending supplier orders" in r.text and "Promo code usage" in r.text)
 
-# trigger defense: direct DB insert of an order line without stock must fail
 with conn.cursor() as c:
     try:
         c.execute("INSERT INTO order_items (order_id, product_id, qty, unit_price) "
