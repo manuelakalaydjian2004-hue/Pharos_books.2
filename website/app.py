@@ -18,13 +18,11 @@ def create_app():
     app.secret_key = "pharos-books-demo-secret-key-change-me"
     app.permanent_session_lifetime = __import__("datetime").timedelta(days=7)
     app.config["SESSION_COOKIE_HTTPONLY"] = True
-    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024   # uploads ≤ 5 MB + form fields
+    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024   
 
-    # one connection per request, closed afterwards
     app.teardown_appcontext(database.close_db)
     app.register_blueprint(admin_bp)
 
-    # ---- template helpers ------------------------------------------------
     @app.template_filter("egp")
     def egp(value):
         try:
@@ -63,9 +61,6 @@ def create_app():
             (user["user_id"],), one=True)
         return int(row["n"])
 
-    # =====================================================================
-    # C2 - Home, browse and search
-    # =====================================================================
     @app.route("/")
     def home():
         featured = query(
@@ -120,9 +115,7 @@ def create_app():
             return redirect(url_for("products"))
         return render_template("product_detail.html", p=p)
 
-    # =====================================================================
-    # C1 - Account: register, login, logout, profile, addresses
-    # =====================================================================
+   
     @app.route("/register", methods=["GET", "POST"])
     def register():
         if request.method == "POST":
@@ -229,8 +222,7 @@ def create_app():
                     flash("Address added.", "success")
             elif action == "delete_address":
                 addr_id = request.form.get("address_id", "")
-                # orders reference addresses with RESTRICT, so an address that
-                # was used in an order cannot be deleted - the DB keeps history
+               
                 try:
                     n, _ = execute(
                         "DELETE FROM addresses WHERE address_id = %s AND user_id = %s",
@@ -246,9 +238,7 @@ def create_app():
             (user["user_id"],))
         return render_template("profile.html", user=user, addresses=addresses)
 
-    # =====================================================================
-    # C3 - Cart
-    # =====================================================================
+
     def get_cart_items(user_id):
         return query(
             """SELECT ci.cart_item_id, ci.qty, p.product_id, p.title, p.author,
@@ -331,9 +321,7 @@ def create_app():
         flash("Item removed from cart.", "success")
         return redirect(url_for("cart"))
 
-    # =====================================================================
-    # C4 - Checkout (D3 - one transaction: all or nothing)
-    # =====================================================================
+    
     @app.route("/checkout", methods=["GET", "POST"])
     @login_required
     def checkout():
@@ -359,7 +347,6 @@ def create_app():
                                    addresses=addresses, promo_code="",
                                    method="card", discount=None, total=subtotal)
 
-        # ---- POST: run the checkout as ONE transaction -------------------
         addr = query("SELECT * FROM addresses WHERE address_id = %s AND user_id = %s",
                      (request.form.get("address_id"), user["user_id"]), one=True)
         if not addr:
@@ -375,7 +362,6 @@ def create_app():
             cur = conn.cursor()
             cur.execute("START TRANSACTION")
 
-            # lock the cart rows + the product rows we are about to buy
             cur.execute(
                 """SELECT ci.qty, p.product_id, p.title, p.price, p.stock_qty
                    FROM cart_items ci JOIN products p ON p.product_id = ci.product_id
@@ -386,7 +372,6 @@ def create_app():
             if not items:
                 raise ValueError("Your cart is empty.")
 
-            # validate stock for every line (row locks are already held)
             for it in items:
                 if it["stock_qty"] < it["qty"]:
                     raise ValueError(
@@ -395,7 +380,6 @@ def create_app():
 
             subtotal = sum(i["qty"] * float(i["price"]) for i in items)
 
-            # optional promo code
             promo_id = None
             discount = 0.0
             if promo_code:
@@ -423,7 +407,6 @@ def create_app():
                 discount = round(discount, 2)
             total = round(subtotal - discount, 2)
 
-            # 1. create the order (triggers validate the promo row again)
             cur.execute(
                 """INSERT INTO orders (user_id, address_id, status, subtotal,
                                        discount_amount, total, promo_id)
@@ -433,15 +416,12 @@ def create_app():
                  subtotal, discount, total, promo_id))
             order_id = cur.lastrowid
 
-            # 2. order lines (trigger trg_order_items_bi_stock_guard
-            #    re-checks the stock inside the database itself)
             for it in items:
                 cur.execute(
                     """INSERT INTO order_items (order_id, product_id, qty, unit_price)
                        VALUES (%s, %s, %s, %s)""",
                     (order_id, it["product_id"], it["qty"], it["price"]))
 
-            # 3. decrease the stock (guarded UPDATE: rowcount must match)
             for it in items:
                 cur.execute(
                     """UPDATE products SET stock_qty = stock_qty - %s
@@ -451,7 +431,6 @@ def create_app():
                     raise ValueError(f"Stock changed for '{it['title']}' - "
                                      "order cancelled.")
 
-            # 4. record the payment
             cur.execute(
                 """INSERT INTO payments (order_id, method, amount, status, paid_at)
                    VALUES (%s, %s, %s, %s, %s)""",
@@ -459,7 +438,6 @@ def create_app():
                  "paid" if method == "card" else "pending",
                  datetime.now() if method == "card" else None))
 
-            # 5. empty the cart
             cur.execute("DELETE FROM cart_items WHERE user_id = %s", (user["user_id"],))
 
             conn.commit()
@@ -470,7 +448,6 @@ def create_app():
             flash(str(e), "error")
             return redirect(url_for("checkout"))
         except Exception as e:
-            # the database rejected something (a trigger SIGNAL, a CHECK ...)
             conn.rollback()
             msg = str(e)
             if "(1644," in msg:
@@ -479,9 +456,7 @@ def create_app():
             flash(f"Checkout failed: {msg}", "error")
             return redirect(url_for("checkout"))
 
-    # =====================================================================
-    # C5 - Past orders
-    # =====================================================================
+    
     @app.route("/orders")
     @login_required
     def orders():
