@@ -1,25 +1,8 @@
--- ============================================================================
---  Pharos Books - E-Commerce Order Processing System
---  Introduction to Database Systems - Fall 2026 - Alexandria National University
---
---  database_DML.sql : Data Manipulation Language script (sample data)
---  Fills the database with enough rows to demo EVERY feature:
---    A1 products            A2 stock / low stock    A3 supplier orders
---    A4 promo codes         A5 reports
---    C1 account             C2 search               C3 cart
---    C4 checkout + promo    C5 past orders
---
---  IMPORTANT: all of this data is fictional sample data, created for the
---  demo only. All demo accounts use the password: 123456
---
---  Run AFTER database_DDL.sql with:  mysql -u root -p < database_DML.sql
--- ============================================================================
+
 
 USE pharos_books;
 
--- ---------------------------------------------------------------------------
--- 1. USERS  (2 admins + 8 customers, password for all: 123456)
--- ---------------------------------------------------------------------------
+
 INSERT INTO users (user_id, full_name, email, password_hash, phone, role) VALUES
 (1,  'Sara Adel',     'admin@pharosbooks.com',   'scrypt:32768:8:1$cKILF5WLzcpus196$876ca3510ebeb847c4047abe69ee2bdd0f2c576e804b7ca2c2dc84ef966c8d3f15d808adf58f45b0aaa563bc29e8263a9e9c47e2326fff5d8d1679c2b73b4cae', '01001112233', 'admin'),
 (2,  'Omar Khaled',   'omar.admin@pharosbooks.com', 'scrypt:32768:8:1$sbrx01Q8unRd99bM$0e64cc62813821254dd9381c53f10bbfe33f557c7505c77296600afadde612113f302f8e75b9d344afba62c56f4cbb52643d10121a37b1aec2c8788803371d40', '01002223344', 'admin'),
@@ -32,10 +15,7 @@ INSERT INTO users (user_id, full_name, email, password_hash, phone, role) VALUES
 (9,  'Salma Ibrahim', 'salma@example.com',       'scrypt:32768:8:1$3IH25Meyb03ohpTt$5c413d55c94c44424d207abcf4ec1ccb22410ae452318c4b6f9b1d35aa044570e8b67ebe4d951f0a809c0ae8e5f8ca9c6f62f08fa9659117cc4132afc14cb598', '01078901234', 'customer'),
 (10, 'Tamer Wael',    'tamer@example.com',       'scrypt:32768:8:1$J2Z2xDnxQ3uMhA3f$f6abc45ee43654c5185a3dbe2ee2178566b75905f9db0ce5d1fb9c42b5bdeaef9aeada5008c78cada4b82e700d6dea0d9247eb1c3b7ba60987c1e6eae9fa1dde', '01089012345', 'customer');
 
--- ---------------------------------------------------------------------------
--- 2. ADDRESSES (note: user 8 Hany has NO address yet - demo of "add address"
---    from the profile page before checkout)
--- ---------------------------------------------------------------------------
+
 INSERT INTO addresses (address_id, user_id, label, street, city, governorate, is_default) VALUES
 (1, 3, 'Home',   '13 El Geish Road, Smouha',   'Alexandria', 'Alexandria',        1),
 (2, 3, 'Work',   'Smart Village, Km 28 Cairo-Alex Rd', '6th of October', 'Giza', 0),
@@ -47,9 +27,7 @@ INSERT INTO addresses (address_id, user_id, label, street, city, governorate, is
 (8, 9, 'Home',   '18 Gamasa Street, Tower 3',  'Mansoura',   'Dakahlia',          1),
 (9,10, 'Home',   '9 Sultan Hussein Street',    'Alexandria', 'Alexandria',        1);
 
--- ---------------------------------------------------------------------------
--- 3. CATEGORIES
--- ---------------------------------------------------------------------------
+
 INSERT INTO categories (category_id, name, description) VALUES
 (1, 'Fiction',           'Novels and short story collections'),
 (2, 'Computer Science',  'Programming, databases and software engineering'),
@@ -58,22 +36,14 @@ INSERT INTO categories (category_id, name, description) VALUES
 (5, 'Self-Development',  'Productivity, study skills and personal finance'),
 (6, 'Science',           'Popular science, nature and physics');
 
--- ---------------------------------------------------------------------------
--- 4. SUPPLIERS
--- ---------------------------------------------------------------------------
+
 INSERT INTO suppliers (supplier_id, name, contact_person, phone, email, city, address) VALUES
 (1, 'Nile Book Distribution',     'Hassan Gamal',  '01211122233', 'sales@nilebooks.example',    'Cairo',      'Industrial Zone, Abbasiya'),
 (2, 'Alexandria House of Books',  'Rasha Nabil',   '01222233344', 'orders@ahb.example',         'Alexandria', '38 Fouad Street, Attarin'),
 (3, 'Global Tech Media',          'Peter Wassef',  '01233344455', 'supply@gtm.example',         'Cairo',      'Smart Village, 6th of October'),
 (4, 'Delta Print & Press',        'Amira Sadek',   '01244455566', 'info@deltapress.example',    'Tanta',      'El Geish Street, Tanta');
 
--- ---------------------------------------------------------------------------
--- 5. PRODUCTS (24 books)
---    Low-stock rows (stock_qty < reorder_level): 2, 7, 11, 14, 21
---    Out-of-stock rows (stock_qty = 0):          5, 23
---    image_path points at a cover image shipped in website/static/covers/
---    (cover files: covers/p<id>.jpg). Uploads land in website/static/uploads/.
--- ---------------------------------------------------------------------------
+
 INSERT INTO products (product_id, title, author, isbn, category_id, supplier_id, description, price, stock_qty, reorder_level, image_path) VALUES
 (1,  'The Nile Sisters',              'Laila Fouad',     '9789770100001', 1, 1, 'Two sisters grow up on the banks of the Nile in 1960s Egypt.', 180.00, 45, 10, 'covers/p1.jpg'),
 (2,  'A Voice from Alexandria',       'Omar Elsherif',   '9789770100002', 1, 2, 'Letters between a poet and the sea city he left behind.',       220.00,  8, 10, 'covers/p2.jpg'),
@@ -100,24 +70,14 @@ INSERT INTO products (product_id, title, author, isbn, category_id, supplier_id,
 (23, 'Grandmother''s Tales',          'Doaa Fahim',      '9789770100023', 4, 1, 'Twelve folk tales retold for young readers.',                  130.00,  0,  5, 'covers/p23.jpg'),
 (24, 'Cairo Nights Cookbook',         'Hoda Mansour',    '9789770100024', 5, 4, 'Street food classics to cook at home.',                        175.00, 21,  5, 'covers/p24.jpg');
 
--- ---------------------------------------------------------------------------
--- 6. PROMO CODES (A4)
---    SAVE10 / WELCOME15 are active today; EXPIRED5 is out of date;
---    INACTIVE20 was disabled by the admin (is_active = 0).
---    times_used starts at 0: the trg_orders_ai_promo_usage trigger keeps it
---    up to date automatically while the historical orders below are inserted.
--- ---------------------------------------------------------------------------
+
 INSERT INTO promo_codes (promo_id, code, discount_percent, min_order_total, max_discount, valid_from, valid_to, usage_limit, times_used, is_active) VALUES
 (1, 'SAVE10',     10.00, 300.00, 100.00, '2026-01-01', '2026-12-31', 100,  0, 1),
 (2, 'WELCOME15',  15.00, 500.00, 200.00, '2026-01-01', '2026-12-31',  50,  0, 1),
 (3, 'EXPIRED5',    5.00,   0.00, NULL,   '2025-06-01', '2025-12-31', NULL, 0, 1),
 (4, 'INACTIVE20', 20.00,   0.00, NULL,   '2026-01-01', '2027-01-31', NULL, 0, 0);
 
--- ---------------------------------------------------------------------------
--- 7. SUPPLIER ORDERS (A2 / A3)
---    SO1 already received (historical); SO2 and SO3 are PENDING (used by the
---    "confirm arrival" demo); SO4 was cancelled.
--- ---------------------------------------------------------------------------
+
 INSERT INTO supplier_orders (supplier_order_id, supplier_id, status, created_at, expected_date, received_at, notes) VALUES
 (1, 1, 'received', '2026-09-10 09:30:00', '2026-09-15', '2026-09-15 11:00:00', 'Autumn children''s restock'),
 (2, 3, 'pending',  '2026-11-20 14:10:00', '2026-12-24', NULL, 'CS titles restock before January semester'),
@@ -137,10 +97,7 @@ INSERT INTO supplier_order_items (supplier_order_id, product_id, qty_ordered, un
 (3, 14, 12, 115.00, 0),
 (4, 10, 20, 100.00, 0);
 
--- ---------------------------------------------------------------------------
--- 8. HISTORICAL ORDERS (C5 + data behind the A5 reports)
---    10 orders spread over Aug-Dec 2026, some using promo codes.
--- ---------------------------------------------------------------------------
+
 INSERT INTO orders (order_id, user_id, address_id, status, subtotal, discount_amount, total, promo_id, ordered_at) VALUES
 (1,   3, 1, 'delivered', 500.00,   0.00, 500.00, NULL, '2026-08-14 10:15:00'),
 (2,   4, 3, 'shipped',   380.00,   0.00, 380.00, NULL, '2026-09-02 17:40:00'),
