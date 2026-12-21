@@ -132,7 +132,7 @@ CREATE TABLE promo_codes (
     max_discount    DECIMAL(10,2) NULL,
     valid_from      DATE          NOT NULL,
     valid_to        DATE          NOT NULL,
-    usage_limit     INT UNSIGNED  NULL,  -- NULL = unlimited
+    usage_limit     INT UNSIGNED  NULL,  
     times_used      INT UNSIGNED  NOT NULL DEFAULT 0,
     is_active       TINYINT(1)    NOT NULL DEFAULT 1,
     CONSTRAINT pk_promo_codes    PRIMARY KEY (promo_id),
@@ -285,7 +285,6 @@ LEFT JOIN orders o ON o.promo_id = pr.promo_id AND o.status <> 'cancelled'
 GROUP BY pr.promo_id, pr.code, pr.discount_percent, pr.usage_limit, pr.times_used
 ORDER BY orders_using DESC;
 
--- Supplier orders awaiting confirmation (pending supplier orders report)
 CREATE OR REPLACE VIEW v_pending_supplier_orders AS
 SELECT so.supplier_order_id,
        s.name                        AS supplier,
@@ -305,7 +304,6 @@ ORDER BY so.created_at;
 
 DELIMITER $$
 
--- 4.1 Guard: product stock can never become negative on UPDATE
 DROP TRIGGER IF EXISTS trg_products_bu_stock_guard $$
 CREATE TRIGGER trg_products_bu_stock_guard
 BEFORE UPDATE ON products
